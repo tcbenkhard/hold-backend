@@ -1,0 +1,144 @@
+openapi: 3.0.0
+info:
+  title: Hold API
+  description: API for managing climbing board holds
+  version: 1.0.0
+
+paths:
+  /boards:
+    post:
+      summary: Create a new board
+      description: Creates a new climbing board with the specified configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBoardRequest'
+            examples:
+              moonboard:
+                value:
+                  brand: MoonBoard
+                  bleId: "ABC123"
+                  displayName: "My MoonBoard"
+                  description: "Home training board"
+                  angle: 40
+                  holdset: "Hold Set A"
+      responses:
+        '201':
+          description: Board created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Board'
+        '400':
+          description: Bad request - invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /resolve:
+    get:
+      summary: Resolve board by BLE ID
+      description: Retrieves board information using its Bluetooth Low Energy (BLE) identifier
+      parameters:
+        - name: bleId
+          in: query
+          description: Bluetooth Low Energy identifier for the board
+      responses:
+        '200':
+          description: Board found and returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Board'
+        '404':
+          description: Board not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    CreateBoardRequest:
+      type: object
+      required:
+        - brand
+        - bleId
+        - displayName
+      properties:
+        brand:
+          type: string
+          enum:
+            - MoonBoard
+          description: The brand of the climbing board
+        bleId:
+          type: string
+          minLength: 1
+          description: Bluetooth Low Energy identifier for the board
+        displayName:
+          type: string
+          minLength: 1
+          description: Human-readable name for the board
+        description:
+          type: string
+          description: Optional description of the board
+        angle:
+          type: number
+          minimum: 0
+          maximum: 360
+          description: Angle of the board (required for MoonBoard)
+        holdset:
+          type: string
+          minLength: 1
+          description: The holdset configuration (required for MoonBoard)
+      discriminator:
+        propertyName: brand
+
+    ResolveRequest:
+      type: object
+      required:
+        - bleId
+      properties:
+        bleId:
+          type: string
+          minLength: 1
+          description: Bluetooth Low Energy identifier for the board
+
+    Board:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the board
+        bleId:
+          type: string
+          description: Bluetooth Low Energy identifier
+        displayName:
+          type: string
+          description: Human-readable name
+        description:
+          type: string
+          description: Optional description
+        brand:
+          type: string
+          description: Brand of the board
+        angle:
+          type: number
+          description: Angle of the board (MoonBoard only)
+        holdset:
+          type: string
+          description: Holdset configuration (MoonBoard only)
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Error message
+        statusCode:
+          type: integer
+          description: HTTP status code

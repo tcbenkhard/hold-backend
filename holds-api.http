@@ -1,0 +1,22 @@
+### Resolve a BleID to a board
+GET https://y1mkx1ppmd.execute-api.eu-central-1.amazonaws.com/prod/resolve?bleId=d969902c-b8c2-4b90-9b58-722de0d65922
+
+### Create new board
+POST https://y1mkx1ppmd.execute-api.eu-central-1.amazonaws.com/prod/board
+
+{
+  "bleId": "ec11d6c1-c19b-4881-ba82-0b821177f915",
+  "brand": "MoonBoard",
+  "displayName": "My First Moonboard",
+  "angle": 40,
+  "holdset": "Masters 2019",
+  "description": "This board was created through the API"
+}
+
+### Set the route on a board
+POST https://y1mkx1ppmd.execute-api.eu-central-1.amazonaws.com/prod/board/5eacbc00-784d-42df-b5c4-d5dad8234315/route
+
+{
+    "routeId": "123",
+    "setBy": "Timo Benkhard"
+}
