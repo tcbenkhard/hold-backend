@@ -78,6 +78,7 @@ export class WsService {
                 ));
             } catch (e) {
                 console.log(e);
+                await this.disconnect(connection.connectionId);
             }
         });
         await Promise.all(sendMessages)
