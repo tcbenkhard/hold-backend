@@ -14,7 +14,7 @@ POST https://y1mkx1ppmd.execute-api.eu-central-1.amazonaws.com/prod/board
 }
 
 ### Set the route on a board
-POST https://y1mkx1ppmd.execute-api.eu-central-1.amazonaws.com/prod/board/5eacbc00-784d-42df-b5c4-d5dad8234315/route
+POST https://y1mkx1ppmd.execute-api.eu-central-1.amazonaws.com/prod/board/ed1bc010-e7ce-4831-b3b6-ba8c72f0c6fb/route
 
 {
     "routeId": "123",

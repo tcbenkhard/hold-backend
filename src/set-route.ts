@@ -31,7 +31,7 @@ const dynamoClient = new DynamoDB.DocumentClient()
 const client = new BoardsClient(dynamoClient)
 const wsClient = new WsClient(dynamoClient)
 const service = new BoardService(client)
-const wsService = new WsService(wsClient)
+const wsService = new WsService(wsClient, client)
 const setRouteHandlerInstance = new SetRouteHandler(service, wsService)
 
 export const handler =

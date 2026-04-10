@@ -61,13 +61,14 @@ export class HoldApiStack extends cdk.Stack {
       'WS_API_ENDPOINT_PARAM_NAME': wsEndpointParamName,
       'WS_STAGE': wsStageName,
       'BOARDS_TABLE_NAME': boardsDb.tableName,
-      'BROADCAST_QUEUE_NAME': broadcastQueue.queueName
+      'BROADCAST_QUEUE_NAME': broadcastQueue.queueUrl
     }
 
     const wsConnectHandler = new NodejsFunction(this, 'WsConnectHandler', {
       entry: 'src/ws/connect-handler.ts',
       functionName: 'holds-api-ws-connect-handler',
       memorySize: 256,
+      runtime: cdk.aws_lambda.Runtime.NODEJS_22_X,
       environment: environment,
       role: lambdaRole,
     })
@@ -76,6 +77,7 @@ export class HoldApiStack extends cdk.Stack {
       entry: 'src/ws/disconnect-handler.ts',
       functionName: 'holds-api-ws-disconnect-handler',
       memorySize: 256,
+      runtime: cdk.aws_lambda.Runtime.NODEJS_22_X,
       environment: environment,
       role: lambdaRole,
     })
@@ -108,6 +110,7 @@ export class HoldApiStack extends cdk.Stack {
       entry: 'src/resolve.ts',
       functionName: 'holds-api-resolve-handler',
       memorySize: 256,
+      runtime: cdk.aws_lambda.Runtime.NODEJS_22_X,
       environment,
       role: lambdaRole,
     })
@@ -116,6 +119,7 @@ export class HoldApiStack extends cdk.Stack {
       entry: 'src/create-board.ts',
       functionName: 'holds-api-create-board-handler',
       memorySize: 256,
+      runtime: cdk.aws_lambda.Runtime.NODEJS_22_X,
       environment,
       role: lambdaRole,
     })
@@ -124,6 +128,7 @@ export class HoldApiStack extends cdk.Stack {
       entry: 'src/set-route.ts',
       functionName: 'holds-api-set-route-handler',
       memorySize: 256,
+      runtime: cdk.aws_lambda.Runtime.NODEJS_22_X,
       environment,
       role: lambdaRole,
     })
@@ -132,6 +137,7 @@ export class HoldApiStack extends cdk.Stack {
       entry: 'src/broadcast.ts',
       functionName: 'holds-api-broadcast-handler',
       memorySize: 256,
+      runtime: cdk.aws_lambda.Runtime.NODEJS_22_X,
       environment,
       role: lambdaRole,
     })
