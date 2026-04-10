@@ -8,6 +8,7 @@ import * as apigatewayv2Integrations from 'aws-cdk-lib/aws-apigatewayv2-integrat
 import * as iam from 'aws-cdk-lib/aws-iam';
 import {StringParameter} from "aws-cdk-lib/aws-ssm";
 import {Queue} from "aws-cdk-lib/aws-sqs";
+import {SqsEventSource} from "aws-cdk-lib/aws-lambda-event-sources";
 
 export class HoldApiStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -30,7 +31,8 @@ export class HoldApiStack extends cdk.Stack {
       sortKey: {
         name: 'secondary',
         type: dynamodb.AttributeType.STRING
-      }
+      },
+      timeToLiveAttribute: 'ttl',
     })
 
     const lambdaRole = new iam.Role(this, 'HoldsApiLambdaRole', {
@@ -65,6 +67,7 @@ export class HoldApiStack extends cdk.Stack {
     const wsConnectHandler = new NodejsFunction(this, 'WsConnectHandler', {
       entry: 'src/ws/connect-handler.ts',
       functionName: 'holds-api-ws-connect-handler',
+      memorySize: 256,
       environment: environment,
       role: lambdaRole,
     })
@@ -72,6 +75,7 @@ export class HoldApiStack extends cdk.Stack {
     const wsDisconnectHandler = new NodejsFunction(this, 'WsDisconnectHandler', {
       entry: 'src/ws/disconnect-handler.ts',
       functionName: 'holds-api-ws-disconnect-handler',
+      memorySize: 256,
       environment: environment,
       role: lambdaRole,
     })
@@ -103,6 +107,7 @@ export class HoldApiStack extends cdk.Stack {
     const resolveHandler = new NodejsFunction(this, 'ResolveHandler', {
       entry: 'src/resolve.ts',
       functionName: 'holds-api-resolve-handler',
+      memorySize: 256,
       environment,
       role: lambdaRole,
     })
@@ -110,6 +115,7 @@ export class HoldApiStack extends cdk.Stack {
     const createBoardHandler = new NodejsFunction(this, 'CreateBoardHandler', {
       entry: 'src/create-board.ts',
       functionName: 'holds-api-create-board-handler',
+      memorySize: 256,
       environment,
       role: lambdaRole,
     })
@@ -117,9 +123,21 @@ export class HoldApiStack extends cdk.Stack {
     const setRouteHandler = new NodejsFunction(this, 'SetRouteHandler', {
       entry: 'src/set-route.ts',
       functionName: 'holds-api-set-route-handler',
+      memorySize: 256,
       environment,
       role: lambdaRole,
     })
+
+    const broadcastHandler = new NodejsFunction(this, 'BroadcastHandler', {
+      entry: 'src/broadcast.ts',
+      functionName: 'holds-api-broadcast-handler',
+      memorySize: 256,
+      environment,
+      role: lambdaRole,
+    })
+    broadcastQueue.grantConsumeMessages(lambdaRole)
+    broadcastQueue.grantSendMessages(lambdaRole)
+    broadcastHandler.addEventSource(new SqsEventSource(broadcastQueue))
 
     const api = new apigateway.RestApi(this, 'HoldsApi', {
       restApiName: 'Holds API',
@@ -129,6 +147,8 @@ export class HoldApiStack extends cdk.Stack {
         allowMethods: apigateway.Cors.ALL_METHODS,
       },
     })
+    
+    
 
     const resolveResource = api.root.addResource('resolve')
     resolveResource.addMethod('GET', new apigateway.LambdaIntegration(resolveHandler))

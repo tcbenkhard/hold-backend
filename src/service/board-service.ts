@@ -9,11 +9,9 @@ import {SSMClient} from "@aws-sdk/client-ssm";
 
 export class BoardService {
     private logger: Logger;
-    private ssmClient: SSMClient;
 
     constructor(private readonly boardsClient: BoardsClient) {
         this.logger = new Logger({serviceName: this.constructor.name});
-        this.ssmClient = new SSMClient({});
     }
 
     async resolve(bleId: string): Promise<Board> {

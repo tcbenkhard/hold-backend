@@ -8,13 +8,17 @@ export class Board {
     public displayName: string;
     public description?: string;
     public brand: string;
+    public routeId?: string;
+    public setBy?: string;
 
-    constructor(id: string, bleId: string, displayName: string, brand: string, description?: string) {
+    constructor(id: string, bleId: string, displayName: string, brand: string, description?: string, routeId?: string, setBy?: string) {
         this.id = id;
         this.bleId = bleId;
         this.displayName = displayName;
         this.description = description;
         this.brand = brand;
+        this.routeId = routeId;
+        this.setBy = setBy;
     }
 
     static fromRequest(request: CreateBoardRequest): Board {
@@ -36,4 +40,9 @@ export class MoonBoard extends Board {
     static fromRequest(request: CreateBoardRequest): MoonBoard {
         return new MoonBoard(uuidv4(), request.bleId, request.displayName, request.angle, request.holdset, request.description);
     }
+}
+
+export interface Route {
+    routeId: string;
+    setBy: string;
 }

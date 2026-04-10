@@ -1,4 +1,4 @@
-import {Board} from "../util/model";
+import {Board, Route} from "../util/model";
 import {DocumentClient} from "aws-sdk/clients/dynamodb";
 import {CreateBoardRequest} from "../create-board";
 import {ApiError} from "../util/errors";
@@ -62,5 +62,24 @@ export class BoardsClient {
                 setBy: request.setBy,
             }
         }).promise()
+    }
+
+    async unsetRoute(boardId: string) {
+        await this.docClient.delete({
+            TableName: this.tableName,
+            Key: { id: `board#${boardId}#route` }
+        }).promise()
+    }
+
+    async getRoute(boardId: string): Promise<Route | null> {
+        const result = await this.docClient.get({
+            TableName: this.tableName,
+            Key: { id: `board#${boardId}#route` }
+        }).promise()
+        if (result.Item?.routeId === undefined) return null;
+        return {
+            routeId: result.Item.routeId,
+            setBy: result.Item.setBy
+        }
     }
 }

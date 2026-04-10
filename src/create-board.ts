@@ -23,7 +23,7 @@ export const CreateBoardRequestSchema = z.discriminatedUnion("brand", [
 
 export type CreateBoardRequest = z.infer<typeof CreateBoardRequestSchema>
 
-class CreateBoardHandler extends ApiGatewayHandler<CreateBoardRequest> {
+export class CreateBoardHandler extends ApiGatewayHandler<CreateBoardRequest> {
 
     constructor(private readonly service: BoardService) {
         super(CreateBoardRequestSchema, 201);

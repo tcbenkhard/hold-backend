@@ -3,28 +3,41 @@ import {Logger} from "@aws-lambda-powertools/logger";
 import {ApiGatewayManagementApiClient, PostToConnectionCommand} from "@aws-sdk/client-apigatewaymanagementapi";
 import {GetParameterCommand, SSMClient} from "@aws-sdk/client-ssm";
 import {SQSClient, SendMessageCommand} from "@aws-sdk/client-sqs";
+import {BoardsClient} from "../client/boards-client";
 
 export class WsService {
     private logger: Logger;
     private ssmClient: SSMClient;
     private sqsClient: SQSClient;
+    private boardsClient: BoardsClient;
 
-    constructor(private readonly wsClient: WsClient) {
+    constructor(private readonly wsClient: WsClient, boardsClient: BoardsClient) {
         this.logger = new Logger({serviceName: this.constructor.name});
         this.ssmClient = new SSMClient({});
         this.sqsClient = new SQSClient({});
+        this.boardsClient = boardsClient;
     }
 
     async connect(boardId: string, connectionId: string, name: string = "Anonymous") {
         this.logger.info(`Connecting ${connectionId} (${name}) to board ${boardId}`)
         await this.wsClient.storeConnection(boardId, connectionId, name)
         await this.broadcastUserJoined(boardId, name)
+        const currentRoute = await this.boardsClient.getRoute(boardId)
+        if (currentRoute) {
+            await this.broadcastSetRoute(boardId, currentRoute.routeId, currentRoute.setBy)
+        }
     }
 
     async disconnect(connectionId: string) {
         const originalConnections = await this.wsClient.getConnectionForClient(connectionId)
         await this.wsClient.removeConnections(connectionId)
         await this.broadcastUserDisconnected(originalConnections)
+        for (const originalConnection of originalConnections) {
+            const connections = await this.wsClient.getConnections(originalConnection.boardId)
+            if (connections.length === 0) {
+                await this.boardsClient.unsetRoute(originalConnection.boardId)
+            }
+        }
     }
 
     private async getWsApiEndpoint(): Promise<string> {
@@ -94,7 +107,7 @@ export class WsService {
             routeId: routeId,
             setBy: setBy,
         })
-        await this.broadcast(boardId, message)
+        await this.queueBroadcast(boardId, message)
     }
 
     async broadcastUserJoined(boardId: string, name: string = "Anonymous") {
@@ -104,7 +117,7 @@ export class WsService {
             name: name,
             users: connections.map(connection => connection.name)
         })
-        await this.broadcast(boardId, message)
+        await this.queueBroadcast(boardId, message)
     }
 
     async broadcastUserDisconnected(originalConnections: Record<string, string>[]) {
@@ -115,7 +128,7 @@ export class WsService {
                 name: originalConnection.name,
                 users: boardConnections.map(connection => connection.name)
             })
-            await this.broadcast(originalConnection.boardId, message)
+            await this.queueBroadcast(originalConnection.boardId, message)
         }
     }
 }

@@ -1,6 +1,7 @@
 import {DocumentClient} from "aws-sdk/clients/dynamodb";
 
 export class WsClient {
+    private static readonly SECONDS_PER_HOUR = 3600;
     private readonly docClient: DocumentClient;
     private readonly tableName: string;
 
@@ -16,6 +17,8 @@ export class WsClient {
                 Item: {
                     primary: `board#${boardId}`,
                     secondary: `client#${connectionId}`,
+                    createdOn: new Date().toISOString(),
+                    ttl: Math.floor(Date.now() / 1000) + WsClient.SECONDS_PER_HOUR,
                     name: name,
                 }
             }).promise(),
@@ -24,6 +27,8 @@ export class WsClient {
                 Item: {
                     primary: `client#${connectionId}`,
                     secondary: `board#${boardId}`,
+                    createdOn: new Date().toISOString(),
+                    ttl: Math.floor(Date.now() / 1000) + WsClient.SECONDS_PER_HOUR,
                     name: name,
                 }
             }).promise()
