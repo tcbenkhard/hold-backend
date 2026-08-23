@@ -1,6 +1,11 @@
 import {WsClient} from "../client/ws-client";
 import {Logger} from "@aws-lambda-powertools/logger";
-import {ApiGatewayManagementApiClient, PostToConnectionCommand} from "@aws-sdk/client-apigatewaymanagementapi";
+import {
+    ApiGatewayManagementApiClient,
+    ApiGatewayManagementApiServiceException,
+    GoneException,
+    PostToConnectionCommand
+} from "@aws-sdk/client-apigatewaymanagementapi";
 import {GetParameterCommand, SSMClient} from "@aws-sdk/client-ssm";
 import {SQSClient, SendMessageCommand} from "@aws-sdk/client-sqs";
 import {BoardsClient} from "../client/boards-client";
@@ -70,6 +75,7 @@ export class WsService {
             apiVersion: '2018-11-29',
             endpoint: endpoint,
         });
+        const gone: Record<string, string>[] = []
         const sendMessages = connections.map(async (connection) => {
             try {
                 console.log(`Sending message ${message} to ${connection.connectionId}`);
@@ -77,10 +83,22 @@ export class WsService {
                     { ConnectionId: connection.connectionId, Data: message, }
                 ));
             } catch (e) {
-                console.log(e);
+                if (e instanceof GoneException || (e instanceof ApiGatewayManagementApiServiceException && e.$metadata.httpStatusCode === 410)) {
+                    gone.push(connection)
+                } else {
+                    console.log(e);
+                }
             }
         });
         await Promise.all(sendMessages)
+
+        for (const connection of gone) {
+            this.logger.info(`Clean up stale connection ${connection.connectionId} (${connection.name})`)
+            await this.wsClient.removeConnections(connection.connectionId)
+        }
+        if (gone.length > 0) {
+            await this.broadcastUserDisconnected(gone.map(connection => ({...connection, boardId})))
+        }
     }
 
     async queueBroadcast(boardId: string, message: string) {
