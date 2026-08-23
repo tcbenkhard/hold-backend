@@ -102,8 +102,10 @@ export class WsClient {
                 }
             }
         })) ?? []
+        const items = [...deleteRequests, ...deleteReverseRequests]
+        if (items.length === 0) return;
         const requestItems: Record<string, any> = {}
-        requestItems[this.tableName] = [...deleteRequests, ...deleteReverseRequests]
+        requestItems[this.tableName] = items
         await this.docClient.batchWrite({
             RequestItems: requestItems
         }).promise();
